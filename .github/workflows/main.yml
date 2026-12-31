@@ -15,12 +15,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          persist-credentials: true
 
-      - name: Extract project ZIP
+      - name: Extract ZIP
         run: |
           set -e
 
@@ -29,10 +27,9 @@ jobs:
 
           PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle.kts -print -quit)")
 
-          if [ ! -f "$PROJECT_DIR/settings.gradle.kts" ]; then
-            echo "JARVIS project not found"
-            exit 1
-          fi
+          test -f "$PROJECT_DIR/settings.gradle.kts"
+
+          rm -rf "$PROJECT_DIR/.github"
 
           rsync -a "$PROJECT_DIR"/ ./ \
             --exclude='.git' \
@@ -41,9 +38,7 @@ jobs:
           rm -rf extracted
           rm -f JARVIS-AI-v0.2.0.zip
 
-      - name: Commit extracted files
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Commit project files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -51,9 +46,9 @@ jobs:
           git add -A
 
           if git diff --cached --quiet; then
-            echo "No changes to commit"
+            echo "No changes"
             exit 0
           fi
 
-          git commit -m "Extract JARVIS Android project"
+          git commit -m "Extract JARVIS project"
           git push
